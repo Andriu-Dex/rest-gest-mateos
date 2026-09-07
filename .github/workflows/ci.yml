@@ -19,6 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://restgest_ci:ci-only-password@localhost:5432/restgest_ci?schema=public
+      JWT_ACCESS_SECRET: ci-only-access-secret-at-least-32-characters
+      JWT_REFRESH_SECRET: ci-only-refresh-secret-at-least-32-characters
+      NODE_ENV: test
     services:
       postgres:
         image: postgres:18
@@ -48,6 +51,9 @@ jobs:
 
       - name: Generate Prisma Client
         run: npm run prisma:generate --workspace api
+
+      - name: Apply database migrations
+        run: npm run prisma:deploy --workspace api
 
       - name: Type-check
         run: npm run typecheck

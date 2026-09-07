@@ -34,6 +34,10 @@ Copie `.env.example` como `.env` para desarrollo local y cambie la contraseña d
 | `POSTGRES_USER` | Usuario local de PostgreSQL | `restgest` |
 | `POSTGRES_PASSWORD` | Contraseña exclusiva de desarrollo | Véase `.env.example` |
 | `POSTGRES_PORT` | Puerto de PostgreSQL publicado en el equipo | `5433` |
+| `JWT_ACCESS_SECRET` | Firma de access tokens (mínimo 32 caracteres) | Véase `.env.example` |
+| `JWT_REFRESH_SECRET` | Firma independiente de refresh tokens (mínimo 32 caracteres) | Véase `.env.example` |
+| `NODE_ENV` | Entorno de ejecución y política `secure` de cookies | `development` |
+| `DEV_ADMIN_PASSWORD` | Contraseña requerida solo para el seed local opcional | Sin valor |
 
 ## Instalación
 
@@ -42,6 +46,7 @@ Desde la raíz:
 ```bash
 npm ci
 npm run prisma:generate --workspace api
+npm run prisma:deploy --workspace api
 ```
 
 `npm ci` utiliza exclusivamente `package-lock.json`, elimina instalaciones inconsistentes de dependencias y reconstruye el entorno reproduciblemente. Utilice `npm install` solo cuando vaya a modificar dependencias y actualizar el lockfile deliberadamente.
@@ -97,13 +102,26 @@ npm run test:e2e
 
 La prueba inicia NestJS dentro del proceso de pruebas y consulta `GET /api/health`. El endpoint ejecuta `SELECT 1` mediante Prisma, por lo que PostgreSQL debe estar disponible y `DATABASE_URL` debe apuntar a esa instancia.
 
-## Prisma
+## Autenticación local
 
-Prisma está ubicado en `apps/api`. El esquema inicial solo configura PostgreSQL y no contiene entidades de negocio.
+No existe registro público. Para crear el primer administrador en una base de desarrollo vacía, defina `DEV_ADMIN_PASSWORD` en `.env` con entre 10 y 128 caracteres y ejecute manualmente:
+
+```bash
+npm run prisma:seed:dev --workspace api
+```
+
+El seed no contiene contraseñas, no se ejecuta automáticamente y está bloqueado cuando `NODE_ENV=production`. Puede personalizar `DEV_ADMIN_USERNAME`, `DEV_ADMIN_FIRST_NAME` y `DEV_ADMIN_LAST_NAME`. Después, inicie API y web y acceda a `http://localhost:5173/login`.
+
+La sesión utiliza las cookies HttpOnly `rg_access` y `rg_refresh`. El access token dura 15 minutos y el refresh token 7 días; la aplicación no almacena JWT en `localStorage`, `sessionStorage` ni `IndexedDB`.
+
+## Prisma y migraciones
+
+Prisma está ubicado en `apps/api`. La primera migración crea usuarios, roles `ADMIN`/`STAFF`, sucursales, asignaciones y sesiones de autenticación.
 
 ```bash
 npm run prisma:generate --workspace api
 npm run prisma:migrate --workspace api
+npm run prisma:deploy --workspace api
 ```
 
-No se debe crear un modelo funcional hasta que el alcance correspondiente esté validado.
+Use `prisma:migrate` para crear migraciones durante desarrollo y `prisma:deploy` para aplicar migraciones existentes en CI y otros entornos reproducibles. No sustituya migraciones por `prisma db push`.

@@ -2,3 +2,7 @@
   min-height: 100vh;
   justify-content: center;
 }
+
+button, a, input {
+  min-height: 44px;
+}
